@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "SavedLandmark": {
+      "title": "SavedLandmark",
+      "description": "A user-saved map landmark or AI-explored place synced to the cloud and optionally cached offline.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the landmark or place"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["LANDMARK", "VIEWPOINT", "TRAILHEAD", "CULTURE", "CAFE", "CUSTOM"],
+          "description": "Category tag for map pin styling and filtering"
+        },
+        "latitude": {
+          "type": "number",
+          "description": "WGS84 latitude in degrees"
+        },
+        "longitude": {
+          "type": "number",
+          "description": "WGS84 longitude in degrees"
+        },
+        "address": {
+          "type": "string",
+          "description": "Location address or region label"
+        },
+        "notes": {
+          "type": "string",
+          "description": "User expedition notes"
+        },
+        "aiSummary": {
+          "type": "string",
+          "description": "Optional AI landmark analysis summary"
+        },
+        "aiHighlights": {
+          "type": "array",
+          "description": "Optional bounded list of AI-identified architectural or historical highlights"
+        },
+        "aiBestTime": {
+          "type": "string",
+          "description": "Optional AI recommendation for best time to visit"
+        },
+        "offlineCached": {
+          "type": "boolean",
+          "description": "Whether this landmark is pinned for offline access"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "category",
+        "latitude",
+        "longitude",
+        "address",
+        "notes",
+        "offlineCached",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomPath": {
+      "title": "CustomPath",
+      "description": "A user-drawn custom route or trail with waypoints and AI briefing.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the custom path"
+        },
+        "activityType": {
+          "type": "string",
+          "enum": ["WALK", "HIKE", "CYCLE", "DRIVE"],
+          "description": "Primary travel mode for ETA estimation"
+        },
+        "distanceMeters": {
+          "type": "number",
+          "description": "Total path distance in meters"
+        },
+        "estimatedMinutes": {
+          "type": "integer",
+          "description": "Estimated travel duration in minutes"
+        },
+        "colorHex": {
+          "type": "string",
+          "description": "Stroke color hex string for rendering on the map"
+        },
+        "waypointCoords": {
+          "type": "array",
+          "description": "Ordered list of 'lat,lon' coordinate strings along the custom path"
+        },
+        "aiBriefing": {
+          "type": "string",
+          "description": "Optional AI route briefing or terrain overview"
+        },
+        "offlineCached": {
+          "type": "boolean",
+          "description": "Whether this path is available offline"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "activityType",
+        "distanceMeters",
+        "estimatedMinutes",
+        "colorHex",
+        "waypointCoords",
+        "offlineCached",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/landmarks/{landmarkId}": {
+      "schema": { "$ref": "#/entities/SavedLandmark" },
+      "description": "User-scoped saved landmarks and AI-analyzed places"
+    },
+    "/users/{userId}/custom_paths/{pathId}": {
+      "schema": { "$ref": "#/entities/CustomPath" },
+      "description": "User-scoped custom drawn trails and navigation paths"
+    }
+  }
+}

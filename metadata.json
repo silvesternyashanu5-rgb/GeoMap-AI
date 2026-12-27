@@ -1,0 +1,6 @@
+{
+  "name": "GeoMap AI",
+  "description": "Smart interactive maps with AI landmark analysis, photo exploration, real-time navigation with ETA, custom paths, and offline access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

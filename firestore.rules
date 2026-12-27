@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLandmark(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 120 &&
+             data.category in ['LANDMARK', 'VIEWPOINT', 'TRAILHEAD', 'CULTURE', 'CAFE', 'CUSTOM'] &&
+             data.latitude is number &&
+             data.latitude >= -90 &&
+             data.latitude <= 90 &&
+             data.longitude is number &&
+             data.longitude >= -180 &&
+             data.longitude <= 180 &&
+             data.address is string &&
+             data.address.size() <= 250 &&
+             data.notes is string &&
+             data.notes.size() <= 1000 &&
+             data.offlineCached is bool &&
+             (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 3000)) &&
+             (!('aiHighlights' in data) || (data.aiHighlights is list && data.aiHighlights.size() <= 10 && (data.aiHighlights.size() == 0 || data.aiHighlights[0] is string))) &&
+             (!('aiBestTime' in data) || (data.aiBestTime is string && data.aiBestTime.size() <= 300));
+    }
+
+    function isValidCustomPath(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 120 &&
+             data.activityType in ['WALK', 'HIKE', 'CYCLE', 'DRIVE'] &&
+             data.distanceMeters is number &&
+             data.distanceMeters >= 0 &&
+             data.distanceMeters <= 10000000 &&
+             data.estimatedMinutes is int &&
+             data.estimatedMinutes >= 0 &&
+             data.estimatedMinutes <= 100000 &&
+             data.colorHex is string &&
+             data.colorHex.size() >= 4 &&
+             data.colorHex.size() <= 12 &&
+             data.waypointCoords is list &&
+             data.waypointCoords.size() >= 2 &&
+             data.waypointCoords.size() <= 200 &&
+             data.waypointCoords[0] is string &&
+             data.offlineCached is bool &&
+             (!('aiBriefing' in data) || (data.aiBriefing is string && data.aiBriefing.size() <= 2000));
+    }
+
+    match /users/{userId}/landmarks/{landmarkId} {
+      allow get: if isSignedIn() && isOwner(userId) && isValidId(landmarkId);
+      allow list: if isSignedIn() && isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(landmarkId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'category', 'latitude', 'longitude',
+                         'address', 'notes', 'offlineCached', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'category', 'latitude', 'longitude',
+                         'address', 'notes', 'aiSummary', 'aiHighlights', 'aiBestTime',
+                         'offlineCached', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidLandmark(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidLandmark(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(landmarkId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'category', 'address', 'notes', 'aiSummary',
+                           'aiHighlights', 'aiBestTime', 'offlineCached', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'offlineCached', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isOwner(userId) && isValidId(landmarkId);
+    }
+
+    match /users/{userId}/custom_paths/{pathId} {
+      allow get: if isSignedIn() && isOwner(userId) && isValidId(pathId);
+      allow list: if isSignedIn() && isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(pathId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'activityType', 'distanceMeters',
+                         'estimatedMinutes', 'colorHex', 'waypointCoords',
+                         'offlineCached', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'activityType', 'distanceMeters',
+                         'estimatedMinutes', 'colorHex', 'waypointCoords',
+                         'aiBriefing', 'offlineCached', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidCustomPath(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidCustomPath(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(pathId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'activityType', 'colorHex', 'waypointCoords',
+                           'distanceMeters', 'estimatedMinutes', 'aiBriefing',
+                           'offlineCached', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'offlineCached', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isOwner(userId) && isValidId(pathId);
+    }
+  }
+}
